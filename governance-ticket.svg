@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <rect width="800" height="800" rx="24" fill="#f5bb5f"/>
+  <rect x="74" y="164" width="652" height="472" rx="10" fill="#f5bb5f" stroke="#111111" stroke-width="8"/>
+  <rect x="74" y="164" width="120" height="472" fill="#f5bb5f" stroke="#111111" stroke-width="8"/>
+  <line x1="194" y1="164" x2="194" y2="636" stroke="#111111" stroke-width="8"/>
+  <text x="134" y="402" font-family="Arial, Helvetica, sans-serif" font-size="66" text-anchor="middle" fill="#111111" transform="rotate(-90 134 402)">1234567</text>
+  <text x="470" y="410" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="156" font-weight="900" text-anchor="middle" letter-spacing="10" fill="#111111">TICKET</text>
+  <line x1="234" y1="292" x2="694" y2="292" stroke="#111111" stroke-width="8" stroke-dasharray="6 12" stroke-linecap="round"/>
+  <line x1="234" y1="510" x2="694" y2="510" stroke="#111111" stroke-width="8" stroke-dasharray="6 12" stroke-linecap="round"/>
+  <text x="470" y="232" font-family="Arial, Helvetica, sans-serif" font-size="40" text-anchor="middle" fill="#111111">★ ★ ★ ★ ★ ★ ★</text>
+  <text x="470" y="572" font-family="Arial, Helvetica, sans-serif" font-size="40" text-anchor="middle" fill="#111111">★ ★ ★ ★ ★ ★ ★</text>
+</svg>

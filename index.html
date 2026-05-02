@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeFi Vault Frontend</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #f4ece2 0%, #eff7ff 55%, #edf8ef 100%);
+      --card: rgba(255, 255, 255, 0.92);
+      --text: #1f2937;
+      --muted: #5b6472;
+      --accent: #0f766e;
+      --accent-strong: #115e59;
+      --border: rgba(15, 118, 110, 0.15);
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #9a3412;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .page {
+      width: min(980px, calc(100% - 32px));
+      margin: 32px auto 48px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 4vw, 3rem);
+    }
+
+    .intro {
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    .card.full {
+      grid-column: 1 / -1;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.2rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+
+    button {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    button:hover {
+      background: var(--accent-strong);
+    }
+
+    .secondary {
+      background: white;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .secondary:hover {
+      background: #f8fafc;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #dbe3ea;
+      color: var(--text);
+    }
+
+    .status.warning {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .meta {
+      display: grid;
+      gap: 10px;
+      color: var(--muted);
+    }
+
+    .balances {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .balance-box {
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .balance-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 8px;
+    }
+
+    .balance-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .note {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .footer {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .balances {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script>
+    if (!window.ethers) {
+      document.write('<script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"><\/script>');
+    }
+  </script>
+</head>
+<body>
+  <main class="page">
+    <h1>DeFi Vault Dashboard</h1>
+    <p class="intro">This frontend supports the project requirements: connect MetaMask, display FT and vault balances, deposit FT into the vault, and withdraw vault shares.</p>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Contract Setup</h2>
+        <label for="token-address">FT Contract Address</label>
+        <input id="token-address" placeholder="0x..." />
+
+        <label for="vault-address">Vault Contract Address</label>
+        <input id="vault-address" placeholder="0x..." />
+
+        <div class="actions">
+          <button id="save-config">Save Addresses</button>
+        </div>
+        <p class="note">Use the token from Part 1 and the deployed vault contract from Part 3 on the same network as MetaMask.</p>
+      </div>
+
+      <div class="card">
+        <h2>Wallet</h2>
+        <div class="actions">
+          <button id="connect-wallet">Connect MetaMask</button>
+          <button class="secondary" id="refresh-balances">Refresh Balances</button>
+        </div>
+
+        <div class="meta" style="margin-top:16px;">
+          <div><strong>Wallet:</strong> <span id="wallet-address">Not connected</span></div>
+          <div><strong>Network:</strong> <span id="network-name">-</span></div>
+          <div><strong>Token Decimals:</strong> <span id="token-decimals">-</span></div>
+        </div>
+
+        <div id="status-box" class="status">Status: <span id="status-text">Waiting for wallet connection</span></div>
+      </div>
+
+      <div class="card full">
+        <h2>Balances</h2>
+        <div class="balances">
+          <div class="balance-box">
+            <div class="balance-label">FT Balance</div>
+            <div class="balance-value" id="ft-balance">-</div>
+          </div>
+          <div class="balance-box">
+            <div class="balance-label">Vault Shares</div>
+            <div class="balance-value" id="vault-balance">-</div>
+          </div>
+          <div class="balance-box">
+            <div class="balance-label">Membership NFT ID</div>
+            <div class="balance-value" id="membership-id">-</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Deposit FT</h2>
+        <label for="deposit-amount">Amount to deposit</label>
+        <input id="deposit-amount" type="number" step="any" min="0" placeholder="10" />
+        <button id="deposit-button">Approve and Deposit</button>
+      </div>
+
+      <div class="card">
+        <h2>Withdraw Shares</h2>
+        <label for="withdraw-amount">Shares to withdraw</label>
+        <input id="withdraw-amount" type="number" step="any" min="0" placeholder="10" />
+        <button id="withdraw-button">Withdraw</button>
+        <p class="note">The vault contract charges an admin withdrawal fee in the deposited token, so the returned FT amount is slightly lower than the redeemed share value.</p>
+      </div>
+    </section>
+
+    <p class="footer">Open this page through a local server such as <code>py -m http.server 5500</code> and visit <code>http://localhost:5500</code> so MetaMask can inject the provider correctly.</p>
+  </main>
+
+  <script>
+    const ethersLib = window.ethers;
+
+    const DEFAULT_TOKEN_ADDRESS = "0x80133821B90641c2fD5D7821Ea5A654d4caA852c";
+    const DEFAULT_VAULT_ADDRESS = "0xf38B7635767b9f60C2539902054C0D6AeE533E71";
+
+    const state = {
+      walletProvider: null,
+      provider: null,
+      signer: null,
+      userAddress: null,
+      tokenAddress: "",
+      vaultAddress: "",
+      tokenDecimals: 0,
+      tokenContract: null,
+      vaultContract: null
+    };
+
+    const tokenABI = [
+      "function balanceOf(address) view returns (uint256)",
+      "function allowance(address owner, address spender) view returns (uint256)",
+      "function approve(address spender, uint256 amount) returns (bool)",
+      "function decimals() view returns (uint8)"
+    ];
+
+    const vaultABI = [
+      "function deposit(uint256 _amount)",
+      "function withdraw(uint256 _shares)",
+      "function balanceOf(address) view returns (uint256)",
+      "function totalSupply() view returns (uint256)",
+      "function membershipTokenOf(address) view returns (uint256)"
+    ];
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function setStatus(message, isWarning = false) {
+      $("status-text").textContent = message;
+      $("status-box").classList.toggle("warning", isWarning);
+    }
+
+    function getReadableError(error, fallbackMessage) {
+      return error?.data?.message || error?.error?.message || error?.message || fallbackMessage;
+    }
+
+    function getMetaMaskProvider() {
+      if (!window.ethereum) {
+        return null;
+      }
+
+      if (Array.isArray(window.ethereum.providers)) {
+        return window.ethereum.providers.find((candidate) => candidate.isMetaMask) || null;
+      }
+
+      if (window.ethereum.isMetaMask) {
+        return window.ethereum;
+      }
+
+      return null;
+    }
+
+    function loadSavedAddresses() {
+      state.tokenAddress = localStorage.getItem("vault_ui_token_address") || DEFAULT_TOKEN_ADDRESS;
+      state.vaultAddress = localStorage.getItem("vault_ui_vault_address") || DEFAULT_VAULT_ADDRESS;
+      $("token-address").value = state.tokenAddress;
+      $("vault-address").value = state.vaultAddress;
+    }
+
+    function saveAddresses() {
+      const tokenAddress = $("token-address").value.trim();
+      const vaultAddress = $("vault-address").value.trim();
+
+      if (!ethersLib.utils.isAddress(tokenAddress) || !ethersLib.utils.isAddress(vaultAddress)) {
+        setStatus("Enter valid deployed token and vault addresses before saving.", true);
+        return;
+      }
+
+      state.tokenAddress = tokenAddress;
+      state.vaultAddress = vaultAddress;
+      localStorage.setItem("vault_ui_token_address", tokenAddress);
+      localStorage.setItem("vault_ui_vault_address", vaultAddress);
+      state.tokenContract = null;
+      state.vaultContract = null;
+      setStatus("Addresses saved. Reconnect or refresh balances to use the updated contracts.");
+    }
+
+    function formatAmount(value) {
+      return Number(ethersLib.utils.formatUnits(value, state.tokenDecimals)).toLocaleString(undefined, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 4
+      });
+    }
+
+    async function hydrateContracts() {
+      if (!state.tokenAddress || !state.vaultAddress) {
+        throw new Error("Token and vault addresses are required.");
+      }
+
+      state.provider = new ethersLib.providers.Web3Provider(state.walletProvider);
+      state.signer = state.provider.getSigner();
+      state.userAddress = await state.signer.getAddress();
+      state.tokenContract = new ethersLib.Contract(state.tokenAddress, tokenABI, state.signer);
+      state.vaultContract = new ethersLib.Contract(state.vaultAddress, vaultABI, state.signer);
+
+      try {
+        state.tokenDecimals = await state.tokenContract.decimals();
+      } catch (error) {
+        state.tokenDecimals = 0;
+      }
+
+      const network = await state.provider.getNetwork();
+        $("wallet-address").textContent = state.userAddress;
+        $("network-name").textContent = `${network.name} (chainId ${network.chainId})`;
+        $("token-decimals").textContent = state.tokenDecimals.toString();
+        if (state.tokenDecimals === 0) {
+          setStatus("Wallet connected. Token decimals defaulted to 0 because this FT contract does not expose decimals().");
+        }
+    }
+
+    async function connectWallet(requestAccess = true) {
+      if (!ethersLib) {
+        setStatus("ethers.js did not load. Check your internet connection and reload the page.", true);
+        return;
+      }
+
+      state.walletProvider = getMetaMaskProvider();
+      if (!state.walletProvider) {
+        setStatus("MetaMask was not detected. Open this page in a browser with MetaMask enabled.", true);
+        return;
+      }
+
+      try {
+        const method = requestAccess ? "eth_requestAccounts" : "eth_accounts";
+        const accounts = await state.walletProvider.request({ method });
+
+        if (!accounts || accounts.length === 0) {
+          setStatus("No MetaMask account is connected yet.", true);
+          return;
+        }
+
+        await hydrateContracts();
+        if (state.tokenDecimals !== 0) {
+          setStatus("Wallet connected. Ready to load balances and send transactions.");
+        }
+        await loadBalances();
+      } catch (error) {
+        setStatus(getReadableError(error, "Wallet connection failed."), true);
+        console.error(error);
+      }
+    }
+
+    async function loadBalances() {
+      if (!state.userAddress || !state.tokenContract || !state.vaultContract) {
+        setStatus("Connect MetaMask before loading balances.", true);
+        return;
+      }
+
+      try {
+        const [ftBalance, vaultBalance, membershipId] = await Promise.all([
+          state.tokenContract.balanceOf(state.userAddress),
+          state.vaultContract.balanceOf(state.userAddress),
+          state.vaultContract.membershipTokenOf(state.userAddress)
+        ]);
+
+        $("ft-balance").textContent = formatAmount(ftBalance);
+        $("vault-balance").textContent = formatAmount(vaultBalance);
+        $("membership-id").textContent = membershipId.toString();
+        setStatus("Balances refreshed.");
+      } catch (error) {
+        setStatus(getReadableError(error, "Could not load balances."), true);
+        console.error(error);
+      }
+    }
+
+    async function deposit() {
+      if (!state.tokenContract || !state.vaultContract) {
+        setStatus("Connect MetaMask before depositing.", true);
+        return;
+      }
+
+      const amount = $("deposit-amount").value.trim();
+      if (!amount || Number(amount) <= 0) {
+        setStatus("Enter a valid FT amount to deposit.", true);
+        return;
+      }
+
+      try {
+        const parsedAmount = ethersLib.utils.parseUnits(amount, state.tokenDecimals);
+        const [walletBalance, allowance] = await Promise.all([
+          state.tokenContract.balanceOf(state.userAddress),
+          state.tokenContract.allowance(state.userAddress, state.vaultAddress)
+        ]);
+
+        if (walletBalance.lt(parsedAmount)) {
+          setStatus(
+            `Deposit blocked: your token balance is too low for this amount using ${state.tokenDecimals} decimals.`,
+            true
+          );
+          return;
+        }
+
+        if (allowance.lt(parsedAmount)) {
+          setStatus("Waiting for token approval in MetaMask...");
+          const approveTx = await state.tokenContract.approve(state.vaultAddress, parsedAmount);
+          await approveTx.wait();
+        }
+
+        setStatus("Waiting for deposit confirmation in MetaMask...");
+        const depositTx = await state.vaultContract.deposit(parsedAmount);
+        await depositTx.wait();
+
+        setStatus("Deposit successful.");
+        await loadBalances();
+      } catch (error) {
+        setStatus(getReadableError(error, "Deposit failed."), true);
+        console.error(error);
+      }
+    }
+
+    async function withdrawShares() {
+      if (!state.vaultContract) {
+        setStatus("Connect MetaMask before withdrawing.", true);
+        return;
+      }
+
+      const shares = $("withdraw-amount").value.trim();
+      if (!shares || Number(shares) <= 0) {
+        setStatus("Enter a valid number of vault shares to withdraw.", true);
+        return;
+      }
+
+      try {
+        const parsedShares = ethersLib.utils.parseUnits(shares, state.tokenDecimals);
+        const [userShares, totalShares] = await Promise.all([
+          state.vaultContract.balanceOf(state.userAddress),
+          state.vaultContract.totalSupply()
+        ]);
+
+        if (totalShares.isZero()) {
+          setStatus("This vault has no issued shares yet.", true);
+          return;
+        }
+
+        if (userShares.lt(parsedShares)) {
+          setStatus("You do not own enough vault shares for that withdrawal.", true);
+          return;
+        }
+
+        setStatus("Waiting for withdrawal confirmation in MetaMask...");
+        const withdrawTx = await state.vaultContract.withdraw(parsedShares);
+        await withdrawTx.wait();
+
+        setStatus("Withdraw successful.");
+        await loadBalances();
+      } catch (error) {
+        setStatus(getReadableError(error, "Withdraw failed."), true);
+        console.error(error);
+      }
+    }
+
+    function resetWalletDisplay() {
+      state.userAddress = null;
+      state.tokenContract = null;
+      state.vaultContract = null;
+      $("wallet-address").textContent = "Not connected";
+      $("network-name").textContent = "-";
+      $("token-decimals").textContent = "-";
+      $("ft-balance").textContent = "-";
+      $("vault-balance").textContent = "-";
+      $("membership-id").textContent = "-";
+    }
+
+    function bindEvents() {
+      $("save-config").addEventListener("click", saveAddresses);
+      $("connect-wallet").addEventListener("click", () => connectWallet(true));
+      $("refresh-balances").addEventListener("click", loadBalances);
+      $("deposit-button").addEventListener("click", deposit);
+      $("withdraw-button").addEventListener("click", withdrawShares);
+
+      if (!window.ethereum) {
+        return;
+      }
+
+      const provider = getMetaMaskProvider();
+      if (!provider) {
+        return;
+      }
+
+      provider.on("accountsChanged", async (accounts) => {
+        if (!accounts.length) {
+          resetWalletDisplay();
+          setStatus("Wallet disconnected.", true);
+          return;
+        }
+
+        await connectWallet(false);
+      });
+
+      provider.on("chainChanged", () => {
+        window.location.reload();
+      });
+    }
+
+    loadSavedAddresses();
+    bindEvents();
+    connectWallet(false);
+  </script>
+</body>
+</html>
